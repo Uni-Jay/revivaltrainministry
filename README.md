@@ -27,3 +27,5 @@ Commit and push. GitHub Pages updates within a minute or two.
 
 Repo **Settings → Pages → Build and deployment → Deploy from a branch → `main` / root**. The site appears at
 `https://uni-jay.github.io/revivaltrainministry/`.
+
+Live preview: https://uni-jay.github.io/revivaltrainministry/
