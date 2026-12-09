@@ -1,0 +1,36 @@
+{
+  "settings": {
+    "pastorName": "Apostle Wesley Kayode",
+    "pastorPhoto": "apostle",
+    "heroLine": "Raising a generation burning with God’s fire",
+    "about": "Revival Train Ministry exists to equip believers with the Word, empower them by the Spirit, and ignite them for kingdom impact across nations.",
+    "phones": "+234 902 935 8350, +234 816 923 7636",
+    "bankName": "Fidelity Bank",
+    "accountNumber": "5601376159",
+    "accountName": "Revival Train Ministry",
+    "givingFlyer": "partnership"
+  },
+  "programs": [
+    {
+      "id": "dominion-mandate-2026",
+      "title": "Dominion Mandate 2026",
+      "kind": "program",
+      "startDate": "2026-12-27",
+      "endDate": "2026-12-30",
+      "time": "4:00 PM WAT",
+      "venue": "Holyghost Fire Apostolic Church, Firstgate LASUSTECH, Ikorodu, Lagos",
+      "summary": "International Activations Retreat 2026, 5th Year Edition. Transportation and accommodation are FREE.",
+      "details": "Host: Apostle Wesley K. Luther\nMinisters: Pastor Abutu Paul, Min. Imoleayo Oyebiyi, Pastor Stephen Akorede (UAE, Dubai), Ebuka Songs, Honourable Desmond Elliot, Prophet David Oladejo (Baba White), Pastor Godswill Oyor, Pastor Blessed Uzochikwa, Prophet Asher Ruona.\n\nEnquiries: +234 902 935 8350, +234 816 923 7636",
+      "flyer": "dominion-flyer",
+      "regOpen": true
+    }
+  ],
+  "sermons": [],
+  "books": [],
+  "posts": [],
+  "files": {
+    "apostle": "assets/apostle-wesley.jpg",
+    "partnership": "assets/partnership-flyer.jpg",
+    "dominion-flyer": "assets/dominion-mandate-flyer.jpg"
+  }
+}
