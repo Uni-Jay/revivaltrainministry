@@ -147,7 +147,7 @@ footer p{margin:0;color:var(--mute);font-size:14px}
   <div class="in">
     <a class="brand" href="#home"><img id="logoImg2" alt=""><span><b>REVIVAL TRAIN</b><small>EQUIP • EMPOWER • IGNITE</small></span></a>
     <div class="soc" id="footSoc"></div>
-    <p id="footCopy"></p>
+    <p><span id="footCopy"></span> <a id="admLink" href="#admin" hidden style="color:var(--mute);margin-left:10px;font-size:13px">Admin</a></p>
   </div>
 </footer>
 
@@ -282,7 +282,7 @@ let view='home';
 $('#links').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join('');
 const isAdm=()=>view==='admin'||view.startsWith('admin-');
 function route(){const h=location.hash.slice(1),prev=view;$('#ov').classList.remove('open');document.body.style.overflow='';view=VIEWS.some(v=>v[0]===h)||ADM.some(v=>v[0]===h)?h:'home';
-  if(S.edit&&COLL_PAGE[S.edit.kind==='mentorship'?'mentorship':S.edit.coll]!==view)S.edit=null;if(prev!==view)S.aq='';render();window.scrollTo(0,0);}
+  if(S.edit&&COLL_PAGE[S.edit.kind==='mentorship'?'mentorship':S.edit.coll]!==view)S.edit=null;if(prev!==view){S.aq='';S.prayMsg='';if(S.refresh)S.refresh();}render();window.scrollTo(0,0);}
 window.addEventListener('hashchange',route);
 
 const PUB=c=>S[c].filter(x=>x.status!=='draft');
@@ -397,18 +397,18 @@ function vContact(){const st=set(),phones=String(st.phones||'').split(',').map(s
     <div class="fld"><label for="pp">Phone (optional)</label><input id="pp" maxlength="30" inputmode="tel" autocomplete="tel"></div></div>
     <div class="fld"><label for="pt">Your request</label><textarea id="pt" required maxlength="2000"></textarea></div>
     <label class="chk"><input type="checkbox" id="pc"> The ministry may call me</label>
-    <button class="pri" type="submit">Send prayer request</button><p class="msg" id="prayMsg"></p></form></div></div></section>`;}
+    <button class="pri" type="submit">Send prayer request</button><p class="msg" id="prayMsg">${esc(S.prayMsg||'')}</p></form></div></div></section>`;}
 
 function render(){
   document.body.classList.toggle('is-admin',isAdm());if(isAdm()){renderAdmin();return;}
   document.querySelectorAll('#links a').forEach(a=>{if(a.dataset.v===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   const focusQ=document.activeElement&&document.activeElement.id==='q',pos=focusQ?document.activeElement.selectionStart:0;
-  const keepPray=view==='contact'&&$('#prayForm')?{n:$('#pn').value,p:$('#pp').value,t:$('#pt').value,c:$('#pc').checked}:null;
+  const keepPray=view==='contact'&&$('#prayForm')&&!S.prayMsg?{n:$('#pn').value,p:$('#pp').value,t:$('#pt').value,c:$('#pc').checked}:null;
   $('#view').innerHTML={home:vHome,programs:vPrograms,mentorship:vMentor,sermons:vSermons,books:vBooks,devotionals:vPosts,give:vGive,contact:vContact}[view]();
   if(focusQ){const q=$('#q');q.focus();q.setSelectionRange(pos,pos);}
   if(keepPray){$('#pn').value=keepPray.n;$('#pp').value=keepPray.p;$('#pt').value=keepPray.t;$('#pc').checked=keepPray.c;}
   const st=set();$('#footCopy').textContent=`© ${new Date().getFullYear()} ${st.ministry}`;$('#footSoc').innerHTML=socials();
-  $('#adminBtn').style.display=S.admin?'inline-flex':'none';
+  $('#adminBtn').style.display=S.admin?'inline-flex':'none';$('#admLink').hidden=!S.server||S.admin;
   tick();
 }
 
@@ -641,8 +641,16 @@ function aMinistry(){
 function renderAdmin(){
   const st=set(),page=view;
   if(!S.ready){$('#view').innerHTML='<div class="adm-gate"><p>Loading dashboard…</p></div>';return;}
-  if(!S.admin){$('#view').innerHTML=`<div class="adm-gate"><img src="${FLAME}" alt="" style="height:80px"><h2>Admins only</h2><p>This dashboard is for the Revival Train ministry team.</p><a class="btn pri" href="#home">Go to the website</a></div>`;return;}
-  const form=$('#admForm');if(form&&form.dataset.dirty&&$('.adm')){badges();return;}
+  if(!S.admin){
+    if(S.server){$('#view').innerHTML=`<div class="adm-gate"><img src="${FLAME}" alt="" style="height:80px"><h2>Admin login</h2><p class="muted">Revival Train Ministry dashboard</p>
+      ${S.loginEnabled===false?'<p>Login is not set up yet. Add an <b>ADMIN_PASSWORD</b> environment variable to the web service on Render.</p>':`<form id="loginForm" class="f" style="width:min(100%,340px);text-align:left"><div class="fld"><label for="lp">Password</label><input id="lp" type="password" required autocomplete="current-password"></div><button class="pri" type="submit">Sign in</button><p class="msg" id="loginMsg"></p></form>`}
+      <a href="#home">← Back to the website</a></div>`;
+      const f=$('#loginForm');if(f)f.onsubmit=async e=>{e.preventDefault();const m=$('#loginMsg');m.textContent='Signing in…';
+        try{const r=await fetch('api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#lp').value})});
+          if(r.ok){location.reload();return;}m.textContent=r.status===429?'Too many attempts. Try again in 15 minutes.':'Wrong password.';}catch(_){m.textContent='Could not reach the server.';}};
+      return;}
+    $('#view').innerHTML=`<div class="adm-gate"><img src="${FLAME}" alt="" style="height:80px"><h2>Admins only</h2><p>This dashboard is for the Revival Train ministry team.</p><a class="btn pri" href="#home">Go to the website</a></div>`;return;}
+  const form=$('#admForm');if(form&&form.dataset.dirty&&$('.adm')&&S.lastAdm===page+'|'+JSON.stringify(S.edit)){badges();return;}S.lastAdm=page+'|'+JSON.stringify(S.edit);
   const meta=S.edit?{t:(S.edit.id?'Edit ':'New ')+(S.edit.kind==='mentorship'?'mentorship class':SCHEMA[S.edit.coll].one),d:''}
    :{admin:{t:'Overview',d:'Welcome back, '+st.pastorName+'.'},'admin-programs':{t:'Programs',d:'Conferences, retreats and services.'},'admin-mentorship':{t:'Mentorship',d:'Mentorship classes and cohorts.'},'admin-sermons':{t:'Sermons',d:'Video and audio messages.'},'admin-books':{t:'Books',d:'Books for sale or free download.'},'admin-devotionals':{t:'Devotionals',d:'Words for the day.'},'admin-orders':{t:'Book orders',d:'E-book purchases paid by bank transfer.'},'admin-registrations':{t:'Registrations',d:'Everyone who registered for a program.'},'admin-prayers':{t:'Prayer requests',d:'Only admins can see these.'},'admin-ministry':{t:'Ministry settings',d:'Profile, contact, social media and giving details.'}}[page];
   const newBtn=PAGE_COLL[page]&&!S.edit?`<button class="pri" data-new="${page==='admin-mentorship'?'mentorship':PAGE_COLL[page][0]}">${ico('plus')} New ${page==='admin-mentorship'?'class':SCHEMA[PAGE_COLL[page][0]].one}</button>`:'';
@@ -651,7 +659,7 @@ function renderAdmin(){
   const focus=document.activeElement&&document.activeElement.id==='aq',pos=focus?document.activeElement.selectionStart:0;
   $('#view').innerHTML=`<div class="adm"><aside class="side"><a class="brand" href="#admin"><img src="${FLAME}" alt=""><span><b>REVIVAL TRAIN</b><small>ADMIN</small></span></a>
   <nav class="snav">${ADM.map(([k,l,i])=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${ico(i)}<span>${l}</span><em data-badge="${k}"></em></a>`).join('')}</nav>
-  <a class="snav-site" href="#home">${ico('globe')}<span>View website</span></a>
+  <a class="snav-site" href="#home">${ico('globe')}<span>View website</span></a>${S.server?`<button class="snav-site" data-logout style="width:100%;justify-content:flex-start;font:600 14.5px Montserrat;background:transparent">${ico('users')}<span>Sign out</span></button>`:''}
   <div class="me"><span class="av" ${ph?`style="background-image:url('${ph}')"`:''}>${ph?'':esc((st.pastorName.replace(/^(Apostle|Pst\.?|Pastor|Rev\.?)\s+/i,'')[0]||'A'))}</span><div><b>${esc(st.pastorName)}</b><span>Administrator</span></div></div></aside>
   <div class="main"><header class="topb">${S.edit?`<button class="ghost" data-cancel aria-label="Back">←</button>`:''}<div><h1>${esc(meta.t)}</h1>${meta.d?`<p>${esc(meta.d)}</p>`:''}</div><span style="flex:1"></span>${newBtn}</header>
   <div class="content">${body}</div></div></div>`;
@@ -681,6 +689,7 @@ document.addEventListener('click',async e=>{
   if(d.edit){const it=find(d.edit,d.id);return startEdit(d.edit,d.id,it&&it.kind);}
   if('cancel' in d){const f=$('#admForm');if(f&&f.dataset.dirty&&!(await ask('Discard your unsaved changes?','Discard')))return;return stopEdit();}
   if('settings' in d){location.hash='admin-ministry';return;}
+  if('logout' in d){try{await fetch('api/logout',{method:'POST'});}catch(_){}location.hash='home';location.reload();return;}
   if(d.pf){S.pf=d.pf;return renderAdmin();}
   if(d.of){S.of=d.of;return renderAdmin();}
   if(d.buy)return showBuy(d.buy);
@@ -714,7 +723,7 @@ document.addEventListener('submit',async e=>{
   const item={name:$('#pn').value.trim(),phone:$('#pp').value.trim(),text:$('#pt').value.trim(),call:$('#pc').checked,at:Date.now()};if(!item.text)return;
   m.textContent='Sending…';
   try{const ref=S.db.doc('prayers/'+S.me);const cur=await ref.get();const d=cur.exists?{...cur.data()}:{};d.items=[...(d.items||[]),item].slice(-50);await ref.set(d);
-    e.target.reset();m.textContent='Received. We are praying with you. 🙏';}
+    S.prayMsg='Received. We are praying with you. 🙏';const f2=$('#prayForm');if(f2)f2.reset();const m2=$('#prayMsg');if(m2)m2.textContent=S.prayMsg;}
   catch(err){m.textContent='Could not send. Please try again.';}});
 const refreshAdmin=()=>{if(isAdm())renderAdmin();};
 
@@ -722,7 +731,9 @@ const refreshAdmin=()=>{if(isAdm())renderAdmin();};
 route();
 (async()=>{
   const timer=setTimeout(()=>{if(!S.ready){S.ready=true;notice('Could not load the latest posts. Check your connection or sign in to Claude, then reload.');render();}},10000);
-  const C=window.claude;if(!C||!C.use){clearTimeout(timer);
+  let C=window.claude;
+  if(!C||!C.use){const srv=await serverApi();if(srv){C=srv;S.server=true;}}
+  if(!C||!C.use){clearTimeout(timer);
     try{const r=await fetch('data.json',{cache:'no-cache'});if(!r.ok)throw 0;const d=await r.json();S.static=true;
       for(const k of ['programs','sermons','books','posts'])S[k]=Array.isArray(d[k])?d[k]:[];S.settings=d.settings||{};S.files=d.files||{};}
     catch(_){notice('Open this page on claude.ai to see the latest programs, sermons and books.');}
@@ -744,6 +755,21 @@ route();
     db.collection('orders').onSnapshot(s=>{S.orders=s.docs.map(x=>({id:x.id,...x.data()}));refreshAdmin();},()=>{});
     db.collection('bookFiles').onSnapshot(s=>{S.bookFiles=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));},()=>{});}
 })();
+async function serverApi(){
+  let me;try{const r=await fetch('api/me',{cache:'no-store'});if(!r.ok)return null;me=await r.json();if(!me||!me.id)return null;}catch(_){return null;}
+  S.loginEnabled=me.loginEnabled;const subs=new Set();
+  const api=async(m,u,b)=>{const r=await fetch(u,{method:m,cache:'no-store',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
+    const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||j.error||'Request failed');e.status=r.status;throw e;}return j;};
+  const refresh=()=>subs.forEach(f=>f());
+  const docRef=p=>{const [c,id]=p.split('/'),u=`api/doc/${c}/${encodeURIComponent(id)}`,snap=j=>({id,exists:!!j.exists,data:()=>j.data});
+    return{get:async()=>snap(await api('GET',u)),set:async d=>{await api('PUT',u,{data:d});refresh();},delete:async()=>{await api('DELETE',u);refresh();},
+      onSnapshot(next,err){const run=async()=>{try{next(snap(await api('GET',u)));}catch(e){err&&err(e);}};subs.add(run);run();return()=>subs.delete(run);}};};
+  const db={doc:docRef,collection:c=>({doc:id=>docRef(c+'/'+id),onSnapshot(next,err){const run=async()=>{try{const j=await api('GET','api/col/'+c);next({docs:j.docs.map(x=>({id:x.id,exists:true,data:()=>x.data}))});}catch(e){err&&err(e);}};subs.add(run);run();return()=>subs.delete(run);}})};
+  S.refresh=refresh;setInterval(()=>{if(!document.hidden)refresh();},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+  const user={canEdit:async()=>!!me.admin,isOwner:async()=>!!me.admin,id:async()=>me.id};
+  const assets={upload:async f=>{const r=await fetch('api/upload',{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||(r.status===413?'File is larger than 32 MB':j.error)||'Upload failed');return j;}};
+  const downloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'};}};
+  return{use:async n=>({db,user,assets:me.admin?assets:null,downloads})[n]||null};}
 function notice(t){const n=$('#notice');n.textContent=t;n.style.display='block';}
 }
 </script>

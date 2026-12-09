@@ -6,12 +6,28 @@ The website of Revival Train Ministry, led by Apostle Wesley Kayode: programs an
 
 ## How this site runs
 
-The same `index.html` works in two places:
+The same `index.html` works in three places:
 
 | Where | What works |
 |---|---|
-| **Claude** (the live app) | Everything: admin dashboard, posting, uploads, registrations, prayer requests, e-book orders |
-| **GitHub Pages** (this repo) | A read-only preview. Content comes from `data.json` and images from `assets/`. Register, Buy and Prayer forms point visitors to the ministry's phone and WhatsApp. The dashboard is hidden. |
+| **Render** (`server.js` + Postgres) | Everything, for anyone: admin dashboard (password login at `/#admin`), posting, uploads, registrations, prayer requests, e-book orders |
+| **Claude** (artifact) | Everything, for signed-in Claude users with access |
+| **GitHub Pages** | A read-only preview from `data.json` and `assets/`. Forms point visitors to phone and WhatsApp. |
+
+### Running the server
+
+```
+npm install
+DATABASE_URL=postgres://... ADMIN_PASSWORD=... SESSION_SECRET=... npm start
+```
+
+On first start an empty database is filled from `data.json` and `assets/`. Uploads are stored in Postgres (32 MB per file).
+
+Environment variables:
+
+- `DATABASE_URL` — Postgres connection string
+- `ADMIN_PASSWORD` — password for the admin dashboard
+- `SESSION_SECRET` — any long random string; signs admin sessions
 
 ## Updating the GitHub version
 
